@@ -245,3 +245,41 @@ func exportSegment(seg Segment, w io.Writer, wrote *bool, onFrame func(Record)) 
 		return err
 	})
 }
+
+// Reel is a continuous stretch of footage covering one or more clips.
+type Reel struct {
+	Camera   string
+	From, To int64 // From is the first clip's preroll keyframe
+	Clips    []Clip
+}
+
+// MergeClips turns clips into reels for a combined export: one reel per
+// clip, except that clips on the same camera whose footage overlaps, or is
+// within gap of the previous one, share a reel so no frame plays twice.
+// Clips must all have footage (at least one segment).
+func MergeClips(clips []Clip, gap time.Duration) []Reel {
+	sorted := append([]Clip(nil), clips...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if sorted[i].Camera != sorted[j].Camera {
+			return sorted[i].Camera < sorted[j].Camera
+		}
+		return sorted[i].Segments[0].KeyTS < sorted[j].Segments[0].KeyTS
+	})
+	var reels []Reel
+	for _, c := range sorted {
+		from := c.Segments[0].KeyTS
+		if n := len(reels); n > 0 {
+			r := &reels[n-1]
+			if r.Camera == c.Camera && from <= r.To+int64(gap) {
+				if c.End > r.To {
+					r.To = c.End
+				}
+				r.Clips = append(r.Clips, c)
+				continue
+			}
+		}
+		reels = append(reels, Reel{Camera: c.Camera, From: from, To: c.End, Clips: []Clip{c}})
+	}
+	sort.SliceStable(reels, func(i, j int) bool { return reels[i].From < reels[j].From })
+	return reels
+}

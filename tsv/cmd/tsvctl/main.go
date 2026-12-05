@@ -14,9 +14,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -264,7 +266,9 @@ func cmdExport(args []string) error {
 	var q queryFlags
 	q.register(fs)
 	clipN := fs.Int("clip", 0, "export clip number N from the query (as listed by tsvctl query)")
-	out := fs.String("o", "", "output file: .mp4 (remuxed with ffmpeg, no re-encode) or .h264")
+	clipSpec := fs.String("clips", "", `export several clips back to back: "all", or numbers/ranges like 1,3,5-8`)
+	gap := fs.Duration("merge", 0, "with -clips: also join clips whose footage is less than this apart (overlaps always join)")
+	out := fs.String("o", "", "output file: .mp4/.mkv (remuxed with ffmpeg, no re-encode, one chapter per clip) or .h264")
 	fs.Parse(args)
 	if *out == "" {
 		return errors.New("-o is required")
@@ -273,77 +277,248 @@ func cmdExport(args []string) error {
 	if err != nil {
 		return err
 	}
-	raw := *out
-	mp4 := strings.HasSuffix(*out, ".mp4") || strings.HasSuffix(*out, ".mkv")
-	if mp4 {
-		raw = *out + ".h264.tmp"
-		defer os.Remove(raw)
-	}
-	f, err := os.Create(raw)
-	if err != nil {
-		return err
-	}
-	var n int
-	var first, last int64
-	count := func(r tsv.Record) {
-		if n == 0 {
-			first = r.TS
-		}
-		last = r.TS
-		n++
-	}
+
+	// Work out what to export as a list of reels: continuous stretches of footage.
+	var reels []tsv.Reel
 	switch {
-	case *clipN > 0:
+	case *clipN > 0 || *clipSpec != "":
 		clips, _, err := store.Find(query)
 		if err != nil {
-			f.Close()
 			return err
 		}
-		if *clipN > len(clips) {
-			f.Close()
-			return fmt.Errorf("query has %d clip(s), no clip %d", len(clips), *clipN)
+		spec := *clipSpec
+		if *clipN > 0 {
+			spec = strconv.Itoa(*clipN)
 		}
-		err = store.ExportClip(clips[*clipN-1], f, count)
+		picked, err := pickClips(clips, spec)
 		if err != nil {
-			f.Close()
 			return err
 		}
+		cams := map[string]bool{}
+		for _, c := range picked {
+			cams[c.Camera] = true
+		}
+		if len(cams) > 1 {
+			return errors.New("clips come from more than one camera; add -cam to export one camera at a time")
+		}
+		reels = tsv.MergeClips(picked, *gap)
 	case query.From != 0:
 		if len(query.Cameras) != 1 {
-			f.Close()
 			return errors.New("a time-range export needs exactly one -cam")
 		}
 		to := query.To
 		if to == 0 {
 			to = time.Now().UnixNano()
 		}
-		if err := store.ExportRange(query.Cameras[0], query.From, to, f, count); err != nil {
-			f.Close()
-			return err
-		}
+		reels = []tsv.Reel{{Camera: query.Cameras[0], From: query.From, To: to}}
 	default:
-		f.Close()
-		return errors.New("give -clip N (with query flags) or -from/-to with -cam")
+		return errors.New("give -clip N or -clips all|1,3,5-8 (with query flags), or -from/-to with -cam")
 	}
-	if err := f.Close(); err != nil {
+
+	remux := strings.HasSuffix(*out, ".mp4") || strings.HasSuffix(*out, ".mkv")
+	tmp, err := os.MkdirTemp(filepath.Dir(*out), ".tsvctl-export-")
+	if err != nil {
 		return err
 	}
-	dur := time.Duration(last - first)
-	if mp4 {
-		fps := 30.0
-		if n > 1 && dur > 0 {
-			fps = float64(n-1) / dur.Seconds()
+	defer os.RemoveAll(tmp)
+	if tmp, err = filepath.Abs(tmp); err != nil {
+		return err
+	}
+
+	// Each reel is written and timed on its own: the camera's real frame rate
+	// changes (30 fps by day, ~12 fps at night), so one global rate would play
+	// some clips too fast and others too slow.
+	spans := make([]span, len(reels))
+	var total int
+	var raw *os.File
+	if !remux {
+		if raw, err = os.Create(*out); err != nil {
+			return err
 		}
-		cmd := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-			"-r", fmt.Sprintf("%.3f", fps), "-f", "h264", "-i", raw, "-c", "copy", *out)
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("ffmpeg remux: %w", err)
+		defer raw.Close()
+	}
+	for i, r := range reels {
+		sp := &spans[i]
+		w := io.Writer(raw)
+		var part *os.File
+		if remux {
+			if part, err = os.Create(filepath.Join(tmp, fmt.Sprintf("%04d.h264", i))); err != nil {
+				return err
+			}
+			w = part
+		}
+		err := store.ExportRange(r.Camera, r.From, r.To, w, func(rec tsv.Record) {
+			if sp.frames == 0 {
+				sp.first = rec.TS
+			}
+			sp.last = rec.TS
+			sp.frames++
+		})
+		if part != nil {
+			if cerr := part.Close(); err == nil {
+				err = cerr
+			}
+		}
+		if err != nil && err != tsv.ErrNoFootage {
+			return err
+		}
+		sp.fps = 30
+		if sp.frames > 1 && sp.last > sp.first {
+			sp.fps = float64(sp.frames-1) / time.Duration(sp.last-sp.first).Seconds()
+		}
+		total += sp.frames
+	}
+	if total == 0 {
+		return tsv.ErrNoFootage
+	}
+
+	if remux {
+		// Wrap each reel with its own frame rate, then join them (no re-encode).
+		var list strings.Builder
+		for i, sp := range spans {
+			if sp.frames == 0 {
+				continue
+			}
+			in := filepath.Join(tmp, fmt.Sprintf("%04d.h264", i))
+			mkv := filepath.Join(tmp, fmt.Sprintf("%04d.mkv", i))
+			if err := ffmpeg("-r", fmt.Sprintf("%.3f", sp.fps), "-f", "h264", "-i", in, "-c", "copy", mkv); err != nil {
+				return err
+			}
+			// Exact length so the next part starts one frame after this one ends.
+			fmt.Fprintf(&list, "file '%s'\nduration %.6f\n", mkv, sp.seconds())
+		}
+		listFile := filepath.Join(tmp, "list.txt")
+		meta := filepath.Join(tmp, "chapters.txt")
+		if err := os.WriteFile(listFile, []byte(list.String()), 0o600); err != nil {
+			return err
+		}
+		if err := os.WriteFile(meta, chapters(reels, spans), 0o600); err != nil {
+			return err
+		}
+		if err := ffmpeg("-f", "concat", "-safe", "0", "-i", listFile, "-i", meta,
+			"-map", "0", "-map_metadata", "1", "-map_chapters", "1", "-c", "copy", *out); err != nil {
+			return err
 		}
 	}
-	fmt.Printf("wrote %s: %d frames, %v, %s → %s\n", *out, n, dur.Round(time.Millisecond),
-		local(first).Format("15:04:05"), local(last).Format("15:04:05"))
+
+	if len(reels) == 1 && len(reels[0].Clips) <= 1 {
+		sp := spans[0]
+		fmt.Printf("wrote %s: %d frames, %v, %s → %s\n", *out, sp.frames, time.Duration(sp.last-sp.first).Round(time.Millisecond),
+			local(sp.first).Format("15:04:05"), local(sp.last).Format("15:04:05"))
+		return nil
+	}
+	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "CHAPTER\tAT\tFOOTAGE\tLENGTH\tEVENTS")
+	var at float64
+	for i, r := range reels {
+		sp := spans[i]
+		if sp.frames == 0 {
+			continue // footage already deleted by retention
+		}
+		fmt.Fprintf(tw, "%d\t%s\t%s → %s\t%v\t%s\n", i+1, clock(at), local(sp.first).Format("15:04:05"), local(sp.last).Format("15:04:05"),
+			time.Duration(sp.last-sp.first).Round(time.Second), reelEvents(r))
+		at += sp.seconds()
+	}
+	tw.Flush()
+	fmt.Printf("wrote %s: %d chapter(s), %d frames, %s of footage\n", *out, len(reels), total, clock(at))
 	return nil
+}
+
+// pickClips selects clips by 1-based number: "all", "3", "1,4", "2-5".
+func pickClips(clips []tsv.Clip, spec string) ([]tsv.Clip, error) {
+	if len(clips) == 0 {
+		return nil, errors.New("the query matched no clips")
+	}
+	if spec == "all" {
+		return clips, nil
+	}
+	seen := map[int]bool{}
+	var out []tsv.Clip
+	for _, part := range strings.Split(spec, ",") {
+		lo, hi, isRange := strings.Cut(strings.TrimSpace(part), "-")
+		a, err := strconv.Atoi(lo)
+		if err != nil {
+			return nil, fmt.Errorf("bad clip number %q", part)
+		}
+		b := a
+		if isRange {
+			if b, err = strconv.Atoi(hi); err != nil {
+				return nil, fmt.Errorf("bad clip range %q", part)
+			}
+		}
+		for n := a; n <= b; n++ {
+			if n < 1 || n > len(clips) {
+				return nil, fmt.Errorf("query has %d clip(s), no clip %d", len(clips), n)
+			}
+			if !seen[n] {
+				seen[n] = true
+				out = append(out, clips[n-1])
+			}
+		}
+	}
+	return out, nil
+}
+
+// chapters writes an ffmetadata file with one chapter per reel.
+func chapters(reels []tsv.Reel, spans []span) []byte {
+	var b strings.Builder
+	b.WriteString(";FFMETADATA1\n")
+	var at float64
+	for i, r := range reels {
+		d := spans[i].seconds()
+		if d == 0 {
+			continue
+		}
+		title := fmt.Sprintf("%s %s", local(r.From).Format("15:04:05"), reelEvents(r))
+		fmt.Fprintf(&b, "[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=%s\n", int64(at*1000), int64((at+d)*1000), metaEscape(title))
+		at += d
+	}
+	return []byte(b.String())
+}
+
+func reelEvents(r tsv.Reel) string {
+	if len(r.Clips) == 0 {
+		return "range"
+	}
+	var parts []string
+	for _, c := range r.Clips {
+		parts = append(parts, fmt.Sprintf("%s %s (%v)", c.Kind, local(c.Start).Format("15:04:05"), c.Duration().Round(time.Second)))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func metaEscape(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, "=", `\=`, ";", `\;`, "#", `\#`, "\n", " ")
+	return r.Replace(s)
+}
+
+// span is what one reel produced in the output.
+type span struct {
+	frames      int
+	first, last int64
+	fps         float64
+}
+
+// seconds is how long the span plays for in the output.
+func (s span) seconds() float64 {
+	if s.frames == 0 {
+		return 0
+	}
+	return float64(s.frames) / s.fps
+}
+
+func ffmpeg(args ...string) error {
+	cmd := exec.Command("ffmpeg", append([]string{"-hide_banner", "-loglevel", "error", "-y"}, args...)...)
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("ffmpeg: %w", err)
+	}
+	return nil
+}
+
+func clock(sec float64) string {
+	d := time.Duration(sec * float64(time.Second)).Round(time.Second)
+	return fmt.Sprintf("%d:%02d:%02d", int(d.Hours()), int(d.Minutes())%60, int(d.Seconds())%60)
 }
 
 func cmdInspect(args []string) error {

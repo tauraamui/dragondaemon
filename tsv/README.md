@@ -57,6 +57,8 @@ bin/tsvctl query -kind motion,vehicle -last 6h -json
 bin/tsvctl at -cam cam1 15:42:10                   # keyframe + byte offset
 bin/tsvctl export -today -clip 3 -o clip.mp4       # remux, no re-encode (ffmpeg)
 bin/tsvctl export -cam cam1 -from 15:40 -to 15:45 -o range.mp4
+bin/tsvctl export -kind motion -today -clips all -o motion.mp4   # every clip back to back, one chapter each
+bin/tsvctl export -kind motion -from 18:00 -to 20:00 -clips 2,5-7 -merge 10s -o evening.mp4
 bin/tsvctl inspect $TSV_ROOT/cam1/2026-12-05/15.tsv
 ```
 
@@ -80,6 +82,6 @@ systemctl --user restart tsvd@cam1   # after go install ./cmd/...
   yet, and inserting into the hour tsvd is still writing needs a file lock so
   the live writer's in-memory summary doesn't overwrite the new entries.
 - H.265 depacketising; audio track (AAC is ignored).
-- Own MP4 muxer (export currently writes Annex-B and remuxes with ffmpeg at an averaged frame rate).
+- Own MP4 muxer (export writes Annex-B and remuxes with ffmpeg; each reel gets its own averaged frame rate, since the camera drops to ~12 fps at night).
 - Detection from the sub stream (needs a decoder); today events come from the camera.
 - Multi-camera daemon config; a cross-file event cache for very long ranges.

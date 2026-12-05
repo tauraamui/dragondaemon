@@ -200,3 +200,27 @@ func TestCrashRecovery(t *testing.T) {
 		t.Errorf("records after recovery = %d, want %d", n, want)
 	}
 }
+
+func TestMergeClips(t *testing.T) {
+	clip := func(cam string, key, start, end time.Duration) Clip {
+		return Clip{Camera: cam, Start: ts(start), End: ts(end), Segments: []Segment{{KeyTS: ts(key)}}}
+	}
+	reels := MergeClips([]Clip{
+		clip("cam1", 100*time.Second, 105*time.Second, 120*time.Second),
+		clip("cam1", 116*time.Second, 121*time.Second, 130*time.Second), // preroll overlaps the first
+		clip("cam1", 200*time.Second, 205*time.Second, 210*time.Second),
+		clip("cam1", 211*time.Second, 216*time.Second, 220*time.Second), // 1 s after: separate without gap
+	}, 0)
+	if len(reels) != 3 || len(reels[0].Clips) != 2 || reels[0].To != ts(130*time.Second) {
+		t.Fatalf("gap 0: %d reels %+v", len(reels), reels)
+	}
+	if got := MergeClips(reels[1].Clips, 0); len(got) != 1 {
+		t.Fatal("single clip should be one reel")
+	}
+	if got := MergeClips([]Clip{
+		clip("cam1", 200*time.Second, 205*time.Second, 210*time.Second),
+		clip("cam1", 211*time.Second, 216*time.Second, 220*time.Second),
+	}, 2*time.Second); len(got) != 1 {
+		t.Fatalf("gap 2s: want 1 reel, got %d", len(got))
+	}
+}
