@@ -59,6 +59,7 @@ type Query struct {
 	Kinds         uint64
 	From, To      int64
 	MinConfidence float32
+	Deleted       bool // return only tombstoned events (to restore them)
 }
 
 // Clip is a query result: an event and where its footage is.
@@ -68,15 +69,18 @@ type Clip struct {
 	Confidence float32
 	Start, End int64 // End is the last frame written if the event is ongoing
 	Ongoing    bool
+	Annotated  bool      // inserted after recording, not by the live recorder
+	Analysed   uint32    // offline detector version that examined it (lowest across pieces)
 	Segments   []Segment // one per hour file the event spans
 }
 
 // Segment is a contiguous run of footage inside one file.
 type Segment struct {
-	File   string
-	Offset uint64 // keyframe record to start reading at (includes preroll)
-	KeyTS  int64
-	Until  int64
+	File    string
+	EventID uint32 // the event's entry in this file's event table
+	Offset  uint64 // keyframe record to start reading at (includes preroll)
+	KeyTS   int64
+	Until   int64
 }
 
 func (c Clip) Duration() time.Duration { return time.Duration(c.End - c.Start) }
@@ -111,7 +115,13 @@ func (s Store) Find(q Query) ([]Clip, Stats, error) {
 	}
 	var clips []Clip
 	for _, cam := range cams {
-		var open map[Kind]int // kind -> index in clips of a clip continuing into the next file
+		// A piece flagged EventContinuedFrom joins the clip of the same kind
+		// and origin (recorder or annotation) left open in the previous file.
+		type link struct {
+			kind      Kind
+			annotated bool
+		}
+		var open map[link]int
 		for _, path := range s.HourFiles(cam, q.From, q.To) {
 			st.FilesConsidered++
 			idx, err := ReadIndex(path)
@@ -119,28 +129,32 @@ func (s Store) Find(q Query) ([]Clip, Stats, error) {
 				return nil, st, fmt.Errorf("%s: %w", path, err)
 			}
 			st.BytesRead += SearchRegionSize
-			next := map[Kind]int{}
+			next := map[link]int{}
 			if idx.Summary.KindMask&q.Kinds == 0 {
 				st.FilesSkipped++
 				open = next
 				continue
 			}
 			for _, ev := range idx.Events {
-				if ev.Kind.Bit()&q.Kinds == 0 || ev.Confidence < q.MinConfidence {
+				if ev.Kind.Bit()&q.Kinds == 0 || ev.Confidence < q.MinConfidence || ev.Deleted() != q.Deleted {
 					continue
 				}
+				l := link{ev.Kind, ev.Annotated()}
 				end, ongoing := ev.EndTS, ev.Open()
 				if ongoing || end == 0 {
 					end, ongoing = idx.Summary.LastTS, true
 				}
-				seg := Segment{File: path, Offset: ev.PrerollKeyOff, KeyTS: ev.PrerollKeyTS, Until: end}
+				seg := Segment{File: path, EventID: ev.ID, Offset: ev.PrerollKeyOff, KeyTS: ev.PrerollKeyTS, Until: end}
 				if ev.Flags&EventContinuedFrom != 0 {
-					if ci, ok := open[ev.Kind]; ok {
+					if ci, ok := open[l]; ok {
 						c := &clips[ci]
 						c.End, c.Ongoing = end, ongoing
 						c.Segments = append(c.Segments, seg)
+						if ev.Analysed < c.Analysed {
+							c.Analysed = ev.Analysed
+						}
 						if ev.Flags&EventContinues != 0 {
-							next[ev.Kind] = ci
+							next[l] = ci
 						}
 						continue
 					}
@@ -150,11 +164,11 @@ func (s Store) Find(q Query) ([]Clip, Stats, error) {
 				}
 				clips = append(clips, Clip{
 					Camera: cam, Kind: ev.Kind, Confidence: ev.Confidence,
-					Start: ev.StartTS, End: end, Ongoing: ongoing,
+					Start: ev.StartTS, End: end, Ongoing: ongoing, Annotated: ev.Annotated(), Analysed: ev.Analysed,
 					Segments: []Segment{seg},
 				})
 				if ev.Flags&EventContinues != 0 {
-					next[ev.Kind] = len(clips) - 1
+					next[l] = len(clips) - 1
 				}
 			}
 			open = next

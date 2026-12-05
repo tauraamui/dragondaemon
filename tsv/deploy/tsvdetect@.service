@@ -1,0 +1,32 @@
+# Finds people, vehicles and animals in one camera's recorded motion events
+# and annotates them into the TSV store, a few seconds behind the recorder.
+# Instance name = camera name (tsvdetect@cam1 analyses what tsvd@cam1 stores).
+# Needs onnxruntime-cpu and the model at ~/.local/share/tsvdetect/yolox_s.onnx.
+#
+#   install:  ln -sf $PWD/tsvdetect@.service ~/.config/systemd/user/
+#             systemctl --user daemon-reload
+#             systemctl --user enable --now tsvdetect@cam1
+#   logs:     journalctl --user -u tsvdetect@cam1 -f
+#   undo:     tsvctl rm -cam cam1 -kind person,vehicle,animal -clips all   (preview; add -yes)
+[Unit]
+Description=TSV object detector for camera %i
+Documentation=https://github.com/tauraamui/dragondaemon/tree/feature/tsv-v2/tsv
+After=tsvd@%i.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=/usr/bin/mountpoint -q /srv/cctv
+# -since 24h: after downtime, catch up on the last day before following.
+ExecStart=%h/go/bin/tsvdetect -root /srv/cctv/tsv -cam %i -since 24h -follow -threads 2
+Restart=always
+RestartSec=30
+# Background work: never compete with the recorder or the desktop.
+Nice=15
+CPUWeight=20
+CPUQuota=200%
+IOSchedulingClass=idle
+# Lets it finish the reel it is on (annotations are written under a lock).
+TimeoutStopSec=120
+
+[Install]
+WantedBy=default.target

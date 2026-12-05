@@ -6,10 +6,14 @@
 //	tsvctl at -cam cam1 15:42:10
 //	tsvctl export -kind person -today -clip 3 -o porch.mp4
 //	tsvctl export -cam cam1 -from 15:40 -to 15:45 -o range.mp4
+//	tsvctl annotate -cam cam1 -kind person -from 17:51:20 -to 17:51:35
+//	detector | tsvctl annotate -f -        (JSON lines)
+//	tsvctl rm -kind person -today -clips 2 -yes
 //	tsvctl inspect /srv/cctv/cam1/2026-12-05/15.tsv
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -17,9 +21,11 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"text/tabwriter"
 	"time"
 
@@ -32,7 +38,11 @@ func usage() {
 commands:
   query    list events as clips (kind, time range, camera)
   at       find the keyframe and byte offset for an instant
-  export   write a clip or time range to .mp4 (needs ffmpeg) or .h264
+  export   write footage to .mp4 (needs ffmpeg) or .h264: a time range, or
+           with -kind only the matching events, one chapter each
+  live     watch the camera's live picture in a window (mpv), e.g. while cleaning the lens
+  annotate add events to footage already recorded (by hand or from a detector)
+  rm       hide events from queries (reversible with -restore)
   inspect  dump a file's search region and chunks
 
 run "tsvctl <command> -h" for flags`)
@@ -49,8 +59,14 @@ func main() {
 		err = cmdQuery(os.Args[2:])
 	case "at":
 		err = cmdAt(os.Args[2:])
+	case "live":
+		err = cmdLive(os.Args[2:])
 	case "export":
 		err = cmdExport(os.Args[2:])
+	case "annotate":
+		err = cmdAnnotate(os.Args[2:])
+	case "rm":
+		err = cmdRm(os.Args[2:])
 	case "inspect":
 		err = cmdInspect(os.Args[2:])
 	default:
@@ -163,6 +179,7 @@ type clipJSON struct {
 	End        time.Time     `json:"end"`
 	Seconds    float64       `json:"seconds"`
 	Ongoing    bool          `json:"ongoing"`
+	Annotated  bool          `json:"annotated"`
 	Segments   []segmentJSON `json:"segments"`
 }
 
@@ -192,7 +209,7 @@ func cmdQuery(args []string) error {
 		out := make([]clipJSON, len(clips))
 		for i, c := range clips {
 			out[i] = clipJSON{N: i + 1, Camera: c.Camera, Kind: c.Kind.String(), Confidence: c.Confidence,
-				Start: local(c.Start), End: local(c.End), Seconds: c.Duration().Seconds(), Ongoing: c.Ongoing}
+				Start: local(c.Start), End: local(c.End), Seconds: c.Duration().Seconds(), Ongoing: c.Ongoing, Annotated: c.Annotated}
 			for _, s := range c.Segments {
 				out[i].Segments = append(out[i].Segments, segmentJSON{File: s.File, Offset: s.Offset, From: local(s.KeyTS)})
 			}
@@ -202,7 +219,7 @@ func cmdQuery(args []string) error {
 		return enc.Encode(out)
 	}
 	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "#\tCAMERA\tKIND\tSTART\tEND\tLENGTH\tFOOTAGE")
+	fmt.Fprintln(tw, "#\tCAMERA\tKIND\tSTART\tEND\tLENGTH\tBY\tFOOTAGE")
 	for i, c := range clips {
 		end := local(c.End).Format("15:04:05")
 		if c.Ongoing {
@@ -213,12 +230,21 @@ func cmdQuery(args []string) error {
 		if len(c.Segments) > 1 {
 			foot += fmt.Sprintf(" +%d file", len(c.Segments)-1)
 		}
-		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\t%s\t%s\n", i+1, c.Camera, c.Kind, local(c.Start).Format("2006-01-02 15:04:05"), end, c.Duration().Round(time.Second), foot)
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", i+1, c.Camera, c.Kind, local(c.Start).Format("2006-01-02 15:04:05"), end, c.Duration().Round(time.Second), origin(c), foot)
 	}
 	tw.Flush()
 	fmt.Fprintf(os.Stderr, "%d clip(s); searched %d file(s), %d skipped by summary mask, read %s in %v\n",
 		len(clips), st.FilesConsidered, st.FilesSkipped, humanBytes(st.BytesRead), took.Round(time.Microsecond))
 	return nil
+}
+
+// origin says who wrote an event: the recorder as it happened, or a late
+// annotation.
+func origin(c tsv.Clip) string {
+	if c.Annotated {
+		return "annotated"
+	}
+	return "live"
 }
 
 func rel(root, p string) string {
@@ -265,17 +291,37 @@ func cmdExport(args []string) error {
 	fs := flag.NewFlagSet("export", flag.ExitOnError)
 	var q queryFlags
 	q.register(fs)
-	clipN := fs.Int("clip", 0, "export clip number N from the query (as listed by tsvctl query)")
-	clipSpec := fs.String("clips", "", `export several clips back to back: "all", or numbers/ranges like 1,3,5-8`)
-	gap := fs.Duration("merge", 0, "with -clips: also join clips whose footage is less than this apart (overlaps always join)")
-	out := fs.String("o", "", "output file: .mp4/.mkv (remuxed with ffmpeg, no re-encode, one chapter per clip) or .h264")
+	clipN := fs.Int("clip", 0, "export only clip number N from the query (as listed by tsvctl query)")
+	clipSpec := fs.String("clips", "", `export only these clips: numbers/ranges like 1,3,5-8 (default with -kind: all)`)
+	gap := fs.Duration("merge", 0, "join events whose footage is less than this apart into one chapter (overlaps always join)")
+	out := fs.String("o", "", "output file: .mp4/.mkv (remuxed with ffmpeg, no re-encode, one chapter per event) or .h264")
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, `usage: tsvctl export [flags] -o out.mp4
+
+Without -kind: every frame in the window, events or not.
+  tsvctl export -from 15:00 -to 15:10 -o range.mp4
+With -kind (or -clips): only the matching events in the window, back to back,
+one chapter each; the footage between them is left out.
+  tsvctl export -today -kind person -o people.mp4
+  tsvctl export -from 15:00 -to 18:00 -kind vehicle -merge 10s -o cars.mp4
+
+`)
+		fs.PrintDefaults()
+	}
 	fs.Parse(args)
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q (the output file goes after -o)", fs.Arg(0))
+	}
 	if *out == "" {
 		return errors.New("-o is required")
 	}
 	store, query, err := q.build()
 	if err != nil {
 		return err
+	}
+	// A kind or confidence filter means "these events", never the whole window.
+	if *clipN == 0 && *clipSpec == "" && (q.kind != "" || q.minConf > 0) {
+		*clipSpec = "all"
 	}
 
 	// Work out what to export as a list of reels: continuous stretches of footage.
@@ -303,6 +349,11 @@ func cmdExport(args []string) error {
 		}
 		reels = tsv.MergeClips(picked, *gap)
 	case query.From != 0:
+		if len(query.Cameras) == 0 {
+			if cams, err := store.Cameras(); err == nil && len(cams) == 1 {
+				query.Cameras = cams
+			}
+		}
 		if len(query.Cameras) != 1 {
 			return errors.New("a time-range export needs exactly one -cam")
 		}
@@ -312,7 +363,7 @@ func cmdExport(args []string) error {
 		}
 		reels = []tsv.Reel{{Camera: query.Cameras[0], From: query.From, To: to}}
 	default:
-		return errors.New("give -clip N or -clips all|1,3,5-8 (with query flags), or -from/-to with -cam")
+		return errors.New("give a window (-from/-to, -last, -today), a -kind, or -clips; see tsvctl export -h")
 	}
 
 	remux := strings.HasSuffix(*out, ".mp4") || strings.HasSuffix(*out, ".mkv")
@@ -324,6 +375,17 @@ func cmdExport(args []string) error {
 	if tmp, err = filepath.Abs(tmp); err != nil {
 		return err
 	}
+	// Ctrl-C would skip the deferred cleanup and leave gigabytes behind.
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigs)
+	go func() {
+		if _, ok := <-sigs; ok {
+			os.RemoveAll(tmp)
+			fmt.Fprintln(os.Stderr, "tsvctl: interrupted, temporary files removed")
+			os.Exit(130)
+		}
+	}()
 
 	// Each reel is written and timed on its own: the camera's real frame rate
 	// changes (30 fps by day, ~12 fps at night), so one global rate would play
@@ -551,7 +613,7 @@ func cmdInspect(args []string) error {
 			if e.EndTS != 0 {
 				end = local(e.EndTS).Format("15:04:05")
 			}
-			fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%#x\t@%d (%s)\n", e.ID, e.Kind, local(e.StartTS).Format("15:04:05"), end, e.Flags, e.PrerollKeyOff, local(e.PrerollKeyTS).Format("15:04:05"))
+			fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\t@%d (%s)\n", e.ID, e.Kind, local(e.StartTS).Format("15:04:05"), end, flagNames(e.Flags), e.PrerollKeyOff, local(e.PrerollKeyTS).Format("15:04:05"))
 		}
 		tw.Flush()
 	}
@@ -569,4 +631,185 @@ func kinds(mask uint64) string {
 		return "-"
 	}
 	return strings.Join(names, ",")
+}
+
+type annotationJSON struct {
+	Camera     string  `json:"camera"`
+	Kind       string  `json:"kind"`
+	Start      string  `json:"start"`
+	End        string  `json:"end"`
+	Confidence float32 `json:"confidence"`
+}
+
+func cmdAnnotate(args []string) error {
+	fs := flag.NewFlagSet("annotate", flag.ExitOnError)
+	root := fs.String("root", defaultRoot(), "store directory ($TSV_ROOT)")
+	cam := fs.String("cam", "cam1", "camera")
+	kind := fs.String("kind", "", "event kind: motion, person, vehicle, animal, face, manual")
+	from := fs.String("from", "", "start time (same formats as query)")
+	to := fs.String("to", "", "end time")
+	at := fs.String("at", "", "start time, with -for")
+	dur := fs.Duration("for", 0, "length, with -at")
+	conf := fs.Float64("conf", 1, "confidence 0..1")
+	preroll := fs.Duration("preroll", 5*time.Second, "footage to include before the start")
+	file := fs.String("f", "", `read annotations as JSON lines from a file ("-" = stdin):
+{"camera":"cam1","kind":"person","start":"2026-12-05T17:51:20Z","end":"...","confidence":0.8}`)
+	fs.Parse(args)
+	store := tsv.Store{Root: *root}
+
+	var anns []tsv.Annotation
+	if *file != "" {
+		var r io.Reader = os.Stdin
+		if *file != "-" {
+			f, err := os.Open(*file)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			r = f
+		}
+		sc := bufio.NewScanner(r)
+		for line := 1; sc.Scan(); line++ {
+			if strings.TrimSpace(sc.Text()) == "" {
+				continue
+			}
+			var j annotationJSON
+			if err := json.Unmarshal(sc.Bytes(), &j); err != nil {
+				return fmt.Errorf("line %d: %w", line, err)
+			}
+			if j.Camera == "" {
+				j.Camera = *cam
+			}
+			if j.Confidence == 0 {
+				j.Confidence = 1
+			}
+			a, err := annotation(j.Camera, j.Kind, j.Start, j.End, 0, j.Confidence, *preroll)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", line, err)
+			}
+			anns = append(anns, a)
+		}
+		if err := sc.Err(); err != nil {
+			return err
+		}
+	} else {
+		start, end := *from, *to
+		if *at != "" {
+			start = *at
+		}
+		if start == "" || (end == "" && *dur == 0) {
+			return errors.New("usage: tsvctl annotate -kind K (-from T -to T | -at T -for D) | -f file.jsonl")
+		}
+		a, err := annotation(*cam, *kind, start, end, *dur, float32(*conf), *preroll)
+		if err != nil {
+			return err
+		}
+		anns = append(anns, a)
+	}
+
+	added, dup := 0, 0
+	for _, a := range anns {
+		ins, err := store.Annotate(a)
+		if err != nil {
+			return fmt.Errorf("%s %s %s: %w", a.Camera, a.Kind, local(a.Start).Format("15:04:05"), err)
+		}
+		for _, in := range ins {
+			what := "added"
+			if in.Duplicate {
+				what = "already there"
+				dup++
+			} else {
+				added++
+			}
+			fmt.Printf("%-13s %s %-7s %s-%s  %s event %d\n", what, a.Camera, a.Kind,
+				local(in.Start).Format("2006-01-02 15:04:05"), local(in.End).Format("15:04:05"), rel(*root, in.File), in.ID)
+		}
+	}
+	if len(anns) > 1 {
+		fmt.Fprintf(os.Stderr, "%d annotation(s): %d event(s) written, %d already present\n", len(anns), added, dup)
+	}
+	return nil
+}
+
+func annotation(cam, kind, start, end string, dur time.Duration, conf float32, preroll time.Duration) (tsv.Annotation, error) {
+	k, err := tsv.ParseKind(kind)
+	if err != nil {
+		return tsv.Annotation{}, err
+	}
+	st, err := parseTime(start)
+	if err != nil {
+		return tsv.Annotation{}, err
+	}
+	en := st.Add(dur)
+	if end != "" {
+		if en, err = parseTime(end); err != nil {
+			return tsv.Annotation{}, err
+		}
+	}
+	return tsv.Annotation{Camera: cam, Kind: k, Confidence: conf, Start: st.UnixNano(), End: en.UnixNano(), Preroll: preroll}, nil
+}
+
+func cmdRm(args []string) error {
+	fs := flag.NewFlagSet("rm", flag.ExitOnError)
+	var q queryFlags
+	q.register(fs)
+	spec := fs.String("clips", "", "clip numbers from the query: 2, 1,3,5-8 or all (required)")
+	yes := fs.Bool("yes", false, "apply; without it, only show what would change")
+	restore := fs.Bool("restore", false, "bring back removed events instead")
+	fs.Parse(args)
+	if *spec == "" {
+		return errors.New("usage: tsvctl rm [query flags] -clips N[,M-K|all] [-yes] [-restore]")
+	}
+	store, query, err := q.build()
+	if err != nil {
+		return err
+	}
+	query.Deleted = *restore
+	clips, _, err := store.Find(query)
+	if err != nil {
+		return err
+	}
+	picked, err := pickClips(clips, *spec)
+	if err != nil {
+		return err
+	}
+	verb := "remove"
+	if *restore {
+		verb = "restore"
+	}
+	for _, c := range picked {
+		fmt.Printf("%s %s %s %s-%s (%s)\n", verb, c.Camera, c.Kind, local(c.Start).Format("2006-01-02 15:04:05"),
+			local(c.End).Format("15:04:05"), origin(c))
+		if !*yes {
+			continue
+		}
+		if *restore {
+			err = store.Restore(c)
+		} else {
+			err = store.Remove(c)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if !*yes {
+		fmt.Fprintln(os.Stderr, "dry run: add -yes to apply (removed events stay on disk; -restore brings them back)")
+	}
+	return nil
+}
+
+func flagNames(f uint16) string {
+	var out []string
+	for _, n := range []struct {
+		bit  uint16
+		name string
+	}{{tsv.EventOpen, "open"}, {tsv.EventContinues, "continues"}, {tsv.EventContinuedFrom, "continued"}, {tsv.EventAnnotated, "annotated"}, {tsv.EventDeleted, "deleted"}} {
+		if f&n.bit != 0 {
+			out = append(out, n.name)
+		}
+	}
+	if len(out) == 0 {
+		return "-"
+	}
+	return strings.Join(out, ",")
 }

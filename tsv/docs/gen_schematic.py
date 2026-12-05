@@ -214,10 +214,11 @@ lines(80, NY + 30, ["write order: record bytes → chunk header/key index → ch
 text(80, NY + 128, "retention", GREEN, 19, weight="bold")
 lines(80, NY + 158, ["delete the oldest hour file. nothing is ever rewritten.",
                      "events spanning an hour: CONTINUES in this file, CONTINUED_FROM in the next"], GREEN, 16, 24)
-text(QX + 6, NY + 140, "events come from the camera's own detector (Reolink GetMdState / GetAiState),",
+text(QX + 6, NY + 140, "events come live from the camera's detector (Reolink GetMdState / GetAiState),",
      GREY, 16, italic=True)
-text(QX + 6, NY + 164, "or later from decoding the sub stream; the main stream is stored untouched.",
+text(QX + 6, NY + 164, "or later via tsvctl annotate into the zeroed slots, under a flock shared with tsvd;",
      GREY, 16, italic=True)
+text(QX + 6, NY + 188, "the main stream is stored untouched.", GREY, 16, italic=True)
 
 add("</svg>")
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tsv-v2.svg")

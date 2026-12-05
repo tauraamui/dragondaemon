@@ -3,10 +3,8 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"flag"
-	"fmt"
 	"log"
 	"net/url"
 	"os"
@@ -39,10 +37,9 @@ func main() {
 	)
 	flag.Parse()
 	if *envFile == "" {
-		home, _ := os.UserHomeDir()
-		*envFile = filepath.Join(home, ".config", "cctv", *cam+".env")
+		*envFile = reolink.EnvPath(*cam)
 	}
-	host, user, pass, err := loadEnv(*envFile)
+	host, user, pass, err := reolink.LoadEnv(*envFile)
 	if err != nil {
 		log.Fatalf("env: %v", err)
 	}
@@ -275,32 +272,4 @@ func freeBytes(path string) int64 {
 		return 1 << 62
 	}
 	return int64(s.Bavail) * int64(s.Bsize)
-}
-
-func loadEnv(path string) (host, user, pass string, err error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", "", "", err
-	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		k, v, ok := strings.Cut(strings.TrimSpace(sc.Text()), "=")
-		if !ok || strings.HasPrefix(k, "#") {
-			continue
-		}
-		v = strings.Trim(v, `"'`)
-		switch {
-		case strings.HasSuffix(k, "_HOST"):
-			host = v
-		case strings.HasSuffix(k, "_USER"):
-			user = v
-		case strings.HasSuffix(k, "_PASS"):
-			pass = v
-		}
-	}
-	if host == "" || user == "" {
-		return "", "", "", fmt.Errorf("%s: need *_HOST and *_USER", path)
-	}
-	return host, user, pass, sc.Err()
 }

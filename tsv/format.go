@@ -77,6 +77,8 @@ const (
 	EventOpen          uint16 = 1 << 0 // still in progress (or the writer died before closing it)
 	EventContinues     uint16 = 1 << 1 // runs on into the next hour's file
 	EventContinuedFrom uint16 = 1 << 2 // started in the previous hour's file
+	EventAnnotated     uint16 = 1 << 3 // inserted after recording (tsvctl annotate, an offline detector)
+	EventDeleted       uint16 = 1 << 4 // tombstoned: hidden from queries, still on disk
 )
 
 var (
@@ -123,9 +125,15 @@ type Event struct {
 	EndTS         int64 // 0 while open
 	PrerollKeyOff uint64
 	PrerollKeyTS  int64
+	// Analysed is the version of the offline detector that has examined
+	// this event's footage (0 = not yet). It lives in what was a reserved
+	// field, so older files read as unanalysed.
+	Analysed uint32
 }
 
-func (e Event) Open() bool { return e.Flags&EventOpen != 0 }
+func (e Event) Open() bool      { return e.Flags&EventOpen != 0 }
+func (e Event) Annotated() bool { return e.Flags&EventAnnotated != 0 }
+func (e Event) Deleted() bool   { return e.Flags&EventDeleted != 0 }
 
 // ChunkHeader is the fixed header at the start of each chunk.
 type ChunkHeader struct {
@@ -223,7 +231,7 @@ func encodeEvent(b []byte, e Event) {
 	le.PutUint16(b[4:], uint16(e.Kind))
 	le.PutUint16(b[6:], e.Flags)
 	le.PutUint32(b[8:], math.Float32bits(e.Confidence))
-	le.PutUint32(b[12:], 0)
+	le.PutUint32(b[12:], e.Analysed)
 	le.PutUint64(b[16:], uint64(e.StartTS))
 	le.PutUint64(b[24:], uint64(e.EndTS))
 	le.PutUint64(b[32:], e.PrerollKeyOff)
@@ -240,6 +248,7 @@ func decodeEvent(b []byte) Event {
 		EndTS:         int64(le.Uint64(b[24:])),
 		PrerollKeyOff: le.Uint64(b[32:]),
 		PrerollKeyTS:  int64(le.Uint64(b[40:])),
+		Analysed:      le.Uint32(b[12:]),
 	}
 }
 

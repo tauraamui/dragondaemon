@@ -205,6 +205,7 @@
 <text x="80" y="1348" fill="#51cf66" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">retention</text>
 <text x="80" y="1378" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">delete the oldest hour file. nothing is ever rewritten.</text>
 <text x="80" y="1402" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">events spanning an hour: CONTINUES in this file, CONTINUED_FROM in the next</text>
-<text x="1006" y="1360" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">events come from the camera&#x27;s own detector (Reolink GetMdState / GetAiState),</text>
-<text x="1006" y="1384" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">or later from decoding the sub stream; the main stream is stored untouched.</text>
+<text x="1006" y="1360" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">events come live from the camera&#x27;s detector (Reolink GetMdState / GetAiState),</text>
+<text x="1006" y="1384" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">or later via tsvctl annotate into the zeroed slots, under a flock shared with tsvd;</text>
+<text x="1006" y="1408" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">the main stream is stored untouched.</text>
 </svg>

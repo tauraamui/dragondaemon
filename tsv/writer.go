@@ -170,32 +170,41 @@ func (w *Writer) Sync() error {
 // OpenEvent records the start of an event. Its playback position is the
 // last keyframe at or before ts-preroll (or the file's first keyframe).
 func (w *Writer) OpenEvent(kind Kind, confidence float32, ts int64, preroll time.Duration, flags uint16) (uint32, error) {
-	if len(w.events) >= EventCapacity {
-		return 0, ErrEventsFull
-	}
-	ev := Event{
-		ID:         uint32(len(w.events) + 1),
-		Kind:       kind,
-		Flags:      flags | EventOpen,
-		Confidence: confidence,
-		StartTS:    ts,
-	}
-	if k, ok := w.keyAtOrBefore(ts - int64(preroll)); ok {
-		ev.PrerollKeyOff, ev.PrerollKeyTS = k.Offset, k.TS
-	}
-	w.events = append(w.events, ev)
-	if err := w.writeEvent(len(w.events) - 1); err != nil {
-		return 0, err
-	}
-	w.sum.NEvents = uint32(len(w.events))
-	w.sum.KindMask |= kind.Bit()
-	if w.cur != nil {
-		w.dir[w.cur.idx].KindMask |= kind.Bit()
-		if err := w.writeDirSlot(w.cur.idx); err != nil {
-			return 0, err
+	var id uint32
+	err := w.withLock(func() error {
+		// Another process may have appended events since we last looked.
+		if err := w.syncEvents(); err != nil {
+			return err
 		}
-	}
-	return ev.ID, w.writeSummary()
+		if len(w.events) >= EventCapacity {
+			return ErrEventsFull
+		}
+		ev := Event{
+			ID:         uint32(len(w.events) + 1),
+			Kind:       kind,
+			Flags:      flags | EventOpen,
+			Confidence: confidence,
+			StartTS:    ts,
+		}
+		if k, ok := w.keyAtOrBefore(ts - int64(preroll)); ok {
+			ev.PrerollKeyOff, ev.PrerollKeyTS = k.Offset, k.TS
+		}
+		w.events = append(w.events, ev)
+		if err := w.writeEvent(len(w.events) - 1); err != nil {
+			return err
+		}
+		w.sum.NEvents = uint32(len(w.events))
+		w.sum.KindMask |= kind.Bit()
+		if w.cur != nil {
+			w.dir[w.cur.idx].KindMask |= kind.Bit()
+			if err := w.putDirSlot(w.cur.idx); err != nil {
+				return err
+			}
+		}
+		id = ev.ID
+		return w.putSummary()
+	})
+	return id, err
 }
 
 // CloseEvent sets an event's end time. extraFlags are OR'd in (EventContinues).
@@ -207,7 +216,7 @@ func (w *Writer) CloseEvent(id uint32, ts int64, extraFlags uint16) error {
 	ev := &w.events[i]
 	ev.EndTS = ts
 	ev.Flags = (ev.Flags &^ EventOpen) | extraFlags
-	return w.writeEvent(i)
+	return w.withLock(func() error { return w.writeEvent(i) })
 }
 
 func (w *Writer) keyAtOrBefore(ts int64) (KeyEntry, bool) {
@@ -242,18 +251,76 @@ func (w *Writer) Close() error {
 	return err
 }
 
-func (w *Writer) writeSummary() error {
+func (w *Writer) withLock(fn func() error) error {
+	if err := lockFile(w.f); err != nil {
+		return err
+	}
+	defer unlockFile(w.f)
+	return fn()
+}
+
+func (w *Writer) writeSummary() error { return w.withLock(w.putSummary) }
+
+func (w *Writer) writeDirSlot(i int) error {
+	return w.withLock(func() error { return w.putDirSlot(i) })
+}
+
+// putSummary writes the summary, keeping event counts and kind bits that
+// other writers added. Call with the lock held.
+func (w *Writer) putSummary() error {
 	b := make([]byte, 24)
+	if _, err := w.f.ReadAt(b, offSummary); err != nil {
+		return err
+	}
+	disk := decodeSummary(b)
+	if disk.NEvents > w.sum.NEvents {
+		w.sum.NEvents = disk.NEvents
+	}
+	w.sum.KindMask |= disk.KindMask
 	encodeSummary(b, w.sum)
 	_, err := w.f.WriteAt(b, offSummary)
 	return err
 }
 
-func (w *Writer) writeDirSlot(i int) error {
+// putDirSlot writes a chunk directory entry, keeping kind bits other
+// writers set on it. Call with the lock held.
+func (w *Writer) putDirSlot(i int) error {
 	b := make([]byte, chunkDirEntSize)
+	off := int64(offChunkDir + i*chunkDirEntSize)
+	if _, err := w.f.ReadAt(b, off); err != nil {
+		return err
+	}
+	if disk := decodeChunkDir(b); disk.Offset == w.dir[i].Offset {
+		w.dir[i].KindMask |= disk.KindMask
+	}
 	encodeChunkDir(b, w.dir[i])
-	_, err := w.f.WriteAt(b, int64(offChunkDir+i*chunkDirEntSize))
+	_, err := w.f.WriteAt(b, off)
 	return err
+}
+
+// syncEvents loads event slots appended by other writers. Call with the
+// lock held.
+func (w *Writer) syncEvents() error {
+	b := make([]byte, 24)
+	if _, err := w.f.ReadAt(b, offSummary); err != nil {
+		return err
+	}
+	n := int(decodeSummary(b).NEvents)
+	if n > EventCapacity {
+		n = EventCapacity
+	}
+	e := make([]byte, EventEntrySize)
+	for i := len(w.events); i < n; i++ {
+		if _, err := w.f.ReadAt(e, int64(offEventTable+i*EventEntrySize)); err != nil {
+			return err
+		}
+		ev := decodeEvent(e)
+		if ev.ID == 0 {
+			break
+		}
+		w.events = append(w.events, ev)
+	}
+	return nil
 }
 
 func (w *Writer) writeEvent(i int) error {
@@ -272,6 +339,11 @@ func recoverWriter(path string) (*Writer, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := lockFile(f); err != nil {
+		f.Close()
+		return nil, err
+	}
+	defer unlockFile(f)
 	idx, err := readIndex(f)
 	if err != nil {
 		f.Close()
@@ -337,7 +409,7 @@ func recoverWriter(path string) (*Writer, error) {
 			}
 		}
 	}
-	if err := w.writeSummary(); err != nil {
+	if err := w.putSummary(); err != nil {
 		f.Close()
 		return nil, err
 	}
