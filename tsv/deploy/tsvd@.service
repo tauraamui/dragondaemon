@@ -1,0 +1,24 @@
+# Records one camera into the TSV store. Instance name = camera name, which
+# must match ~/.config/cctv/<name>.env (e.g. tsvd@cam1 -> cam1.env).
+#
+#   install:  ln -sf $PWD/tsvd@.service ~/.config/systemd/user/
+#             systemctl --user daemon-reload
+#             systemctl --user enable --now tsvd@cam1
+#   logs:     journalctl --user -u tsvd@cam1 -f
+[Unit]
+Description=TSV recorder for camera %i
+Documentation=https://github.com/tauraamui/dragondaemon/tree/feature/tsv-v2/tsv
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# Wait for the CCTV drive instead of recording onto the root filesystem.
+ExecStartPre=/usr/bin/mountpoint -q /srv/cctv
+ExecStart=%h/go/bin/tsvd -root /srv/cctv/tsv -cam %i -retain 72h
+Restart=always
+RestartSec=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=2
+
+[Install]
+WantedBy=default.target

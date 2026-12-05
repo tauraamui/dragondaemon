@@ -1,0 +1,2 @@
+# Keep the WD Elements CCTV drive (1058:1078) out of USB autosuspend.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1058", ATTR{idProduct}=="1078", TEST=="power/control", ATTR{power/control}="on"

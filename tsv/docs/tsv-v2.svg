@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1440" viewBox="0 0 2400 1440">
+<defs>
+<pattern id="hatch-ff8787" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#ff8787" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#ff8787" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-ff8787" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#ff8787" stroke-width="2"/></marker>
+<pattern id="hatch-4dabf7" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#4dabf7" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#4dabf7" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-4dabf7" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#4dabf7" stroke-width="2"/></marker>
+<pattern id="hatch-ff922b" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#ff922b" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#ff922b" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-ff922b" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#ff922b" stroke-width="2"/></marker>
+<pattern id="hatch-51cf66" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#51cf66" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#51cf66" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-51cf66" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#51cf66" stroke-width="2"/></marker>
+<pattern id="hatch-b197fc" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#b197fc" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#b197fc" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-b197fc" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#b197fc" stroke-width="2"/></marker>
+<pattern id="hatch-3bc9db" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#3bc9db" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#3bc9db" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-3bc9db" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#3bc9db" stroke-width="2"/></marker>
+<pattern id="hatch-868e96" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#868e96" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#868e96" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-868e96" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#868e96" stroke-width="2"/></marker>
+<pattern id="hatch-e9ecef" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#e9ecef" fill-opacity="0.07"/><line x1="0" y1="0" x2="0" y2="9" stroke="#e9ecef" stroke-opacity="0.35" stroke-width="2"/></pattern>
+<marker id="ah-e9ecef" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#e9ecef" stroke-width="2"/></marker>
+</defs>
+<rect width="2400" height="1440" fill="#121212"/>
+<text x="1200.0" y="70" fill="#ff8787" font-size="44" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="bold" xml:space="preserve">TSV v2 (Time Series Video) file structure</text>
+<text x="1200.0" y="112" fill="#868e96" font-size="22" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve" font-style="italic">one camera · one hour · events and video in the same file</text>
+<text x="80" y="190" fill="#3bc9db" font-size="22" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">cam1/2026-12-05/15.tsv</text>
+<text x="400" y="190" fill="#868e96" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">← path is computed from (camera, time): no lookup table</text>
+<rect x="60" y="226" width="2280" height="148" rx="2" fill="none" stroke="#e9ecef" stroke-width="1.5"/>
+<text x="80" y="216" fill="#b197fc" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">SEARCH REGION  64 KiB</text>
+<rect x="80" y="240" width="470" height="120" rx="4" fill="url(#hatch-b197fc)" stroke="#b197fc" stroke-width="2.5"/>
+<text x="100" y="276" fill="#b197fc" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">header · summary</text>
+<text x="100" y="306" fill="#b197fc" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">chunk dir · event table</text>
+<text x="570" y="216" fill="#4dabf7" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">CHUNK 0  15:00:00</text>
+<rect x="570" y="240" width="470" height="120" rx="4" fill="url(#hatch-4dabf7)" stroke="#4dabf7" stroke-width="2.5"/>
+<rect x="578" y="248" width="34" height="104" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2"/>
+<rect x="620" y="254" width="23.333333333333332" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="647.3333333333334" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="674.6666666666667" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="702.0000000000001" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="729.3333333333335" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="756.6666666666669" y="254" width="23.333333333333332" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="784.0000000000002" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="811.3333333333336" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="838.666666666667" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="866.0000000000003" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="893.3333333333337" y="254" width="23.333333333333332" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="920.6666666666671" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="948.0000000000005" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="975.3333333333338" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1002.6666666666672" y="274" width="23.333333333333332" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1060" y="216" fill="#4dabf7" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">CHUNK 1  15:01:00</text>
+<rect x="1060" y="240" width="520" height="120" rx="4" fill="url(#hatch-4dabf7)" stroke="#4dabf7" stroke-width="2.5"/>
+<rect x="1068" y="248" width="34" height="104" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2"/>
+<rect x="1110" y="254" width="21.555555555555557" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="1135.5555555555557" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1161.1111111111113" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1186.666666666667" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1212.2222222222226" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1237.7777777777783" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1263.333333333334" y="254" width="21.555555555555557" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="1288.8888888888896" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1314.4444444444453" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1340.000000000001" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1365.5555555555566" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1391.1111111111122" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1416.6666666666679" y="254" width="21.555555555555557" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="1442.2222222222235" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1467.7777777777792" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1493.3333333333348" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1518.8888888888905" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1544.4444444444462" y="274" width="21.555555555555557" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1600" y="216" fill="#4dabf7" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">CHUNK 2  15:02:00</text>
+<rect x="1600" y="240" width="330" height="120" rx="4" fill="url(#hatch-4dabf7)" stroke="#4dabf7" stroke-width="2.5"/>
+<rect x="1608" y="248" width="34" height="104" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2"/>
+<rect x="1650" y="254" width="23.0" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="1677.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1704.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1731.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1758.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1785.0" y="254" width="23.0" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="1812.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1839.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1866.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1893.0" y="274" width="23.0" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1965" y="310" fill="#868e96" font-size="30" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">· · ·</text>
+<text x="2010" y="216" fill="#868e96" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">CHUNK n (writing)</text>
+<rect x="2010" y="240" width="310" height="120" rx="4" fill="none" stroke="#868e96" stroke-width="2.5" stroke-dasharray="10 7"/>
+<rect x="2018" y="248" width="34" height="104" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2"/>
+<rect x="2060" y="254" width="27.25" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="2091.25" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="2122.5" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="2153.75" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="2185.0" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="2216.25" y="254" width="27.25" height="92" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<rect x="2247.5" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="2278.75" y="274" width="27.25" height="52" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2330" y="412" fill="#868e96" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="end" font-weight="normal" xml:space="preserve" font-style="italic">append-only →</text>
+<path d="M80,360 L80,430 M550,360 L880,430" stroke="#b197fc" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 6" fill="none"/>
+<path d="M1060,360 L1000,430 M1580,360 L2320,430" stroke="#4dabf7" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 6" fill="none"/>
+<rect x="68" y="428" width="824" height="700" rx="4" fill="none" stroke="#b197fc" stroke-width="1.5"/>
+<rect x="80" y="440" width="800" height="108" rx="4" fill="url(#hatch-4dabf7)" stroke="#4dabf7" stroke-width="2.5"/>
+<text x="94" y="468" fill="#4dabf7" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">@0     FILE HEADER</text>
+<text x="94" y="496" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">magic &quot;TSV2&quot; · version · camera · hour_start</text>
+<text x="94" y="521" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">codec (H.264) · SPS/PPS extradata ≤ 512 B</text>
+<rect x="80" y="562" width="800" height="84" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2.5"/>
+<text x="94" y="590" fill="#ff922b" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">@568   SUMMARY</text>
+<text x="94" y="620" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">n_chunks · n_events · kind_mask u64 · last_ts</text>
+<rect x="80" y="660" width="800" height="150" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2.5"/>
+<text x="94" y="688" fill="#3bc9db" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">@1024  CHUNK DIR [64] × 24 B</text>
+<text x="110" y="720" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">0  15:00:00  @65536      -</text>
+<text x="110" y="746" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">1  15:01:00  @48,210,544  motion,person</text>
+<text x="110" y="772" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">2  15:02:00  @93,877,021  -</text>
+<text x="640" y="720" fill="#868e96" font-size="15" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">start_ts offset kind_mask</text>
+<rect x="80" y="824" width="800" height="286" rx="4" fill="url(#hatch-51cf66)" stroke="#51cf66" stroke-width="2.5"/>
+<text x="94" y="852" fill="#51cf66" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">@4096  EVENT TABLE [1280] × 48 B</text>
+<text x="94" y="880" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">id kind   start → end         flags     play_from</text>
+<text x="94" y="908" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">1  motion 15:01:14→15:01:31             @48,876,102</text>
+<text x="94" y="936" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">2  person 15:01:20→15:01:29             @49,307,668</text>
+<text x="94" y="964" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">3  person 15:59:50→16:00:00   CONTINUES @1,7xx,…</text>
+<text x="94" y="992" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">4  motion 15:58:02→ open      OPEN      @1,6xx,…</text>
+<line x1="90" y1="1024" x2="870" y2="1024" stroke="#51cf66" stroke-opacity="0.5" stroke-dasharray="4 5"/>
+<text x="480.0" y="1060" fill="#51cf66" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve" font-style="italic">zero-filled, pre-allocated</text>
+<text x="480.0" y="1086" fill="#51cf66" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve" font-style="italic">entries written &amp; closed in place (pwrite)</text>
+<text x="80" y="1168" fill="#b197fc" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">One 64 KiB read answers: what happened this hour, and where it is.</text>
+<rect x="988" y="428" width="1344" height="410" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<rect x="1000" y="440" width="300" height="150" rx="4" fill="url(#hatch-3bc9db)" stroke="#3bc9db" stroke-width="2.5"/>
+<text x="1014" y="468" fill="#3bc9db" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">CHUNK HEADER 64 B</text>
+<text x="1014" y="498" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">magic &quot;TSVC&quot; · seq</text>
+<text x="1014" y="520" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">start_ts · end_ts</text>
+<text x="1014" y="542" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">n_records · n_keys</text>
+<text x="1014" y="564" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">data_len · crc32</text>
+<rect x="1312" y="440" width="300" height="150" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2.5"/>
+<text x="1326" y="468" fill="#ff922b" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">KEY INDEX [128] × 16 B</text>
+<text x="1326" y="498" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">15:01:00.0  @48,212,656</text>
+<text x="1326" y="520" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">15:01:02.0  @48,960,211</text>
+<text x="1326" y="542" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">15:01:04.0  @49,307,668</text>
+<text x="1326" y="564" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">…   ts → offset</text>
+<text x="1640" y="470" fill="#4dabf7" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">records: one access unit each, as received (no decode)</text>
+<rect x="1640" y="492" width="41.857142857142854" height="98" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<text x="1660.9285714285713" y="548" fill="#ff922b" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="bold" xml:space="preserve">K</text>
+<rect x="1687.857142857143" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1708.7857142857142" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="1735.7142857142858" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1756.642857142857" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="1783.5714285714287" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1804.5" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="1831.4285714285716" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1852.357142857143" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="1879.2857142857144" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1900.2142857142858" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="1927.1428571428573" y="492" width="41.857142857142854" height="98" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<text x="1948.0714285714287" y="548" fill="#ff922b" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="bold" xml:space="preserve">K</text>
+<rect x="1975.0000000000002" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="1995.9285714285716" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="2022.8571428571431" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2043.7857142857144" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="2070.714285714286" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2091.6428571428573" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="2118.5714285714284" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2139.5" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="2166.428571428571" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2187.3571428571427" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<rect x="2214.2857142857138" y="492" width="41.857142857142854" height="98" rx="4" fill="url(#hatch-ff922b)" stroke="#ff922b" stroke-width="2"/>
+<text x="2235.2142857142853" y="548" fill="#ff922b" font-size="20" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="bold" xml:space="preserve">K</text>
+<rect x="2262.1428571428564" y="514" width="41.857142857142854" height="54" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.5"/>
+<text x="2283.071428571428" y="548" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">P</text>
+<path d="M1612,520 C1625,620 1660.9285714285713,640 1660.9285714285713,594" fill="none" stroke="#ff922b" stroke-width="1.8" stroke-dasharray="9 7" marker-end="url(#ah-ff922b)"/>
+<path d="M1612,520 C1625,620 1948.0714285714287,640 1948.0714285714287,594" fill="none" stroke="#ff922b" stroke-width="1.8" stroke-dasharray="9 7" marker-end="url(#ah-ff922b)"/>
+<path d="M1612,520 C1625,620 2235.2142857142853,640 2235.2142857142853,594" fill="none" stroke="#ff922b" stroke-width="1.8" stroke-dasharray="9 7" marker-end="url(#ah-ff922b)"/>
+<text x="1014" y="654" fill="#e9ecef" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">record =</text>
+<rect x="1120" y="632" width="89.60000000000001" height="34" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.8"/>
+<text x="1164.8" y="655" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">len u32</text>
+<rect x="1215.6" y="632" width="111.2" height="34" rx="4" fill="none" stroke="#4dabf7" stroke-width="1.8"/>
+<text x="1271.1999999999998" y="655" fill="#4dabf7" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">stream u8</text>
+<rect x="1332.8" y="632" width="230.0" height="34" rx="4" fill="none" stroke="#ff922b" stroke-width="1.8"/>
+<text x="1447.8" y="655" fill="#ff922b" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">flags u8 (KEY|AUDIO)</text>
+<rect x="1568.8" y="632" width="89.60000000000001" height="34" rx="4" fill="none" stroke="#868e96" stroke-width="1.8"/>
+<text x="1613.6" y="655" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">rsv u16</text>
+<rect x="1664.3999999999999" y="632" width="78.80000000000001" height="34" rx="4" fill="none" stroke="#3bc9db" stroke-width="1.8"/>
+<text x="1703.8" y="655" fill="#3bc9db" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">ts i64</text>
+<rect x="1749.1999999999998" y="632" width="316.40000000000003" height="34" rx="4" fill="none" stroke="#e9ecef" stroke-width="1.8"/>
+<text x="1907.3999999999999" y="655" fill="#e9ecef" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">payload: Annex-B access unit</text>
+<rect x="2071.6" y="632" width="78.80000000000001" height="34" rx="4" fill="none" stroke="#51cf66" stroke-width="1.8"/>
+<text x="2111.0" y="655" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="middle" font-weight="normal" xml:space="preserve">crc32c</text>
+<text x="1014" y="702" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">• a chunk always starts on a keyframe (≈ 1 min) → every chunk decodes on its own</text>
+<text x="1014" y="728" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">• keyframes carry SPS/PPS, so export = copy bytes from a K onwards (no re-encode)</text>
+<text x="1014" y="754" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">• chunk header + key index are written when the chunk closes; until then a reader</text>
+<text x="1014" y="780" fill="#e9ecef" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">  rebuilds them by CRC-scanning the records (also how crash recovery works)</text>
+<path d="M870,746 C1000,746 880,480 996,480" fill="none" stroke="#3bc9db" stroke-width="2.5" marker-end="url(#ah-3bc9db)"/>
+<text x="932" y="464" fill="#3bc9db" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">offset</text>
+<path d="M870,930 C950,930 940,862 1010,862 L2175.2142857142853,862 C2235.2142857142853,862 2235.2142857142853,842 2235.2142857142853,594" fill="none" stroke="#b197fc" stroke-width="3" marker-end="url(#ah-b197fc)"/>
+<text x="1030" y="896" fill="#b197fc" font-size="18" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">play_from (preroll_key_off): event → byte offset in the same file · no DB, no second lookup</text>
+<rect x="988" y="928" width="1344" height="360" rx="4" fill="none" stroke="#ff8787" stroke-width="1.5"/>
+<text x="1006" y="962" fill="#ff8787" font-size="22" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">QUERIES</text>
+<text x="1006" y="1006" fill="#e9ecef" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">&quot;any pedestrians today?&quot;</text>
+<text x="1360" y="1006" fill="#3bc9db" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">tsvctl query -kind pedestrian -today</text>
+<text x="1026" y="1036" fill="#868e96" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">24 files × 64 KiB → summary.kind_mask skips quiet hours → event table → list of clips with offsets</text>
+<text x="1006" y="1102" fill="#e9ecef" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">&quot;show me 15:42:10&quot;</text>
+<text x="1360" y="1102" fill="#3bc9db" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">tsvctl at -cam cam1 15:42:10</text>
+<text x="1026" y="1132" fill="#868e96" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">path from time → chunk dir (minute) → key index (GOP) → offset: 2 reads, ~2 ms</text>
+<text x="1006" y="1198" fill="#e9ecef" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">&quot;play / export clip 3&quot;</text>
+<text x="1360" y="1198" fill="#3bc9db" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">tsvctl export -kind person -today -clip 3 -o clip.mp4</text>
+<text x="1026" y="1228" fill="#868e96" font-size="17" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">read records from play_from until ts &gt; end_ts, across hour files (CONTINUES)</text>
+<text x="80" y="1220" fill="#51cf66" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">durability</text>
+<text x="80" y="1250" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">write order: record bytes → chunk header/key index → chunk dir &amp; summary</text>
+<text x="80" y="1274" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">torn tail after power loss: CRC scan finds the last good record, truncates,</text>
+<text x="80" y="1298" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">open events are closed at that timestamp</text>
+<text x="80" y="1348" fill="#51cf66" font-size="19" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="bold" xml:space="preserve">retention</text>
+<text x="80" y="1378" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">delete the oldest hour file. nothing is ever rewritten.</text>
+<text x="80" y="1402" fill="#51cf66" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve">events spanning an hour: CONTINUES in this file, CONTINUED_FROM in the next</text>
+<text x="1006" y="1360" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">events come from the camera&#x27;s own detector (Reolink GetMdState / GetAiState),</text>
+<text x="1006" y="1384" fill="#868e96" font-size="16" font-family="JetBrains Mono, monospace" text-anchor="start" font-weight="normal" xml:space="preserve" font-style="italic">or later from decoding the sub stream; the main stream is stored untouched.</text>
+</svg>
